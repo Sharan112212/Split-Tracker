@@ -46,3 +46,19 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Secrets & local config
+.env
+.env.*
+mcp_config.json
+*.jks
+*.keystore
+key.properties
+local.properties
+
+# Built packages & exported user data
+*.apk
+*.aab
+tripsplit_backup*.json
+*_report.pdf
+*_report.png
