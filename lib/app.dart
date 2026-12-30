@@ -6,6 +6,7 @@ import 'data/repositories/settings_repository.dart';
 import 'data/repositories/trip_repository.dart';
 import 'presentation/controllers/app_settings_controller.dart';
 import 'presentation/screens/my_trips/my_trips_screen.dart';
+import 'presentation/widgets/app_snackbar.dart';
 
 class TripSplitApp extends StatefulWidget {
   const TripSplitApp({
@@ -59,6 +60,8 @@ class _TripSplitAppState extends State<TripSplitApp> {
         return MaterialApp(
           title: 'TripSplit',
           debugShowCheckedModeBanner: false,
+          scaffoldMessengerKey: appScaffoldMessengerKey,
+          navigatorObservers: <NavigatorObserver>[SnackBarDismissObserver()],
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: mode,

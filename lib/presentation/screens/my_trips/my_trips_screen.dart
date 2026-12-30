@@ -9,6 +9,7 @@ import '../../../domain/models/trip_models.dart';
 import '../../controllers/app_settings_controller.dart';
 import '../../widgets/animated_amount.dart';
 import '../../widgets/app_chip.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/confirm_delete_sheet.dart';
 import '../../widgets/empty_state_view.dart';
 import '../../widgets/hero_wave_painter.dart';
@@ -315,8 +316,9 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
     if (!confirmed) return;
     await tripRepository.deleteTrip(overview.trip.id);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Deleted "${overview.trip.name}"')),
+    showAppSnackBar(
+      context,
+      message: 'Deleted "${overview.trip.name}"',
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../../domain/logic/balance_calculator.dart';
 import '../../../domain/models/balance_models.dart';
 import '../../../domain/models/trip_models.dart';
 import '../../widgets/animated_amount.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/empty_state_view.dart';
 import '../../widgets/member_avatar.dart';
 import '../../widgets/pill_button.dart';
@@ -39,18 +40,11 @@ class SettleUpScreen extends StatelessWidget {
       amountPaise: suggestion.amountPaise,
     );
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Marked ${bundle.trip.currency.format(recorded.amountPaise)} paid',
-        ),
-        action: SnackBarAction(
-          label: 'Undo',
-          textColor: context.colors.primaryLight,
-          onPressed: () => tripRepository.deleteSettlement(recorded.id),
-        ),
-      ),
+    showAppSnackBar(
+      context,
+      message: 'Marked ${bundle.trip.currency.format(recorded.amountPaise)} paid',
+      actionLabel: 'Undo',
+      onAction: () => tripRepository.deleteSettlement(recorded.id),
     );
   }
 
@@ -60,10 +54,7 @@ class SettleUpScreen extends StatelessWidget {
   ) async {
     await tripRepository.deleteSettlement(settlement.id);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Payment undone. Balances updated.')),
-    );
+    showAppSnackBar(context, message: 'Payment undone. Balances updated.');
   }
 
   @override

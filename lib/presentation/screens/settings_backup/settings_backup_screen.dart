@@ -6,6 +6,7 @@ import '../../../core/theme/app_shapes.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../controllers/app_settings_controller.dart';
 import '../../widgets/app_chip.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/pill_button.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/segmented_tabs.dart';
@@ -21,10 +22,7 @@ class SettingsBackupScreen extends StatelessWidget {
   final AppSettingsController settingsController;
 
   void _showStage4Notice(BuildContext context, String label) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label is coming in Stage 4.')),
-    );
+    showAppSnackBar(context, message: '$label is coming in Stage 4.');
   }
 
   @override

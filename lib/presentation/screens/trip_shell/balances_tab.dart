@@ -12,6 +12,7 @@ import '../../widgets/animated_amount.dart';
 import '../../widgets/empty_state_view.dart';
 import '../../widgets/frosted_bottom_bar.dart';
 import '../../widgets/member_avatar.dart';
+import '../../widgets/pill_button.dart';
 import '../../widgets/squircle_card.dart';
 import '../../widgets/summary_charts.dart';
 
@@ -21,10 +22,12 @@ class BalancesTab extends StatelessWidget {
     super.key,
     required this.bundle,
     required this.onOpenMember,
+    this.onUndoSettlement,
   });
 
   final TripBundle bundle;
   final ValueChanged<MemberRecord> onOpenMember;
+  final ValueChanged<SettlementRecord>? onUndoSettlement;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +61,8 @@ class BalancesTab extends StatelessWidget {
 
     final allSettled =
         bundle.expenses.isNotEmpty && BalanceCalculator.isAllSettled(balances);
+    final paidSettlements =
+        bundle.settlements.where((s) => s.isPaid).toList(growable: false);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -293,6 +298,73 @@ class BalancesTab extends StatelessWidget {
             ),
           );
         }),
+        if (paidSettlements.isNotEmpty && onUndoSettlement != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Settled payments',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm + 4),
+          ...paidSettlements.map((st) {
+            final from = bundle.memberById(st.fromMemberId)?.name ?? 'Member';
+            final to = bundle.memberById(st.toMemberId)?.name ?? 'Member';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
+              child: SquircleCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: c.getsBack
+                            .withValues(alpha: c.isDark ? 0.16 : 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: c.getsBack,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '$from paid $to',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(
+                            currency.format(st.amountPaise),
+                            style: AppTypography.amountSm(c.getsBack)
+                                .copyWith(fontSize: 16),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    PillButton(
+                      label: 'Undo',
+                      icon: Icons.undo_rounded,
+                      variant: PillButtonVariant.secondary,
+                      compact: true,
+                      onPressed: () => onUndoSettlement!(st),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
       ],
     );
   }

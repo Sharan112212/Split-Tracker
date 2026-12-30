@@ -10,6 +10,7 @@ import '../../../domain/logic/summary_calculator.dart';
 import '../../../domain/models/trip_models.dart';
 import '../../widgets/animated_amount.dart';
 import '../../widgets/app_chip.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/empty_state_view.dart';
 import '../../widgets/frosted_bottom_bar.dart';
 import '../../widgets/pill_button.dart';
@@ -28,10 +29,7 @@ class SummaryTab extends StatelessWidget {
   final VoidCallback onAddExpense;
 
   void _showStage4Notice(BuildContext context, String label) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label is coming in Stage 4.')),
-    );
+    showAppSnackBar(context, message: '$label is coming in Stage 4.');
   }
 
   @override

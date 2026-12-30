@@ -7,6 +7,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../domain/models/enums.dart';
 import '../../widgets/animated_amount.dart';
 import '../../widgets/app_chip.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/category_tile.dart';
 import '../../widgets/confirm_delete_sheet.dart';
@@ -429,10 +430,9 @@ class _ComponentGalleryScreenState extends State<ComponentGalleryScreen> {
                           expand: true,
                           onPressed: () {
                             FocusScope.of(context).unfocus();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Stage 1 button & keyboard OK'),
-                              ),
+                            showAppSnackBar(
+                              context,
+                              message: 'Stage 1 button & keyboard OK',
                             );
                           },
                         ),
@@ -552,8 +552,9 @@ class _ComponentGalleryScreenState extends State<ComponentGalleryScreen> {
       message: 'This verifies the continuous-corner confirmation sheet.',
     );
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(confirmed ? 'Confirmed delete' : 'Cancelled')),
+    showAppSnackBar(
+      context,
+      message: confirmed ? 'Confirmed delete' : 'Cancelled',
     );
   }
 }

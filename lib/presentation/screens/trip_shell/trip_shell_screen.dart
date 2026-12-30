@@ -6,6 +6,7 @@ import '../../../core/utils/date_formatters.dart';
 import '../../../data/repositories/trip_repository.dart';
 import '../../../domain/models/trip_models.dart';
 import '../../controllers/app_settings_controller.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/frosted_bottom_bar.dart';
 import '../../widgets/member_avatar.dart';
 import '../../widgets/pill_button.dart';
@@ -114,6 +115,18 @@ class _TripShellScreenState extends State<TripShellScreen> {
     );
   }
 
+  Future<void> _undoSettlement(SettlementRecord settlement) async {
+    await widget.tripRepository.deleteSettlement(settlement.id);
+    if (!mounted) return;
+    showAppSnackBar(context, message: 'Payment undone. Balances updated.');
+  }
+
+  void _selectTab(int index) {
+    if (_tabIndex == index) return;
+    dismissAppSnackBars(context);
+    setState(() => _tabIndex = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -123,6 +136,7 @@ class _TripShellScreenState extends State<TripShellScreen> {
       onPopInvokedWithResult: (didPop, _) {
         // Android back button returns from Balances/Summary to Expenses first.
         if (!didPop && _tabIndex != 0) {
+          dismissAppSnackBars(context);
           setState(() => _tabIndex = 0);
         }
       },
@@ -170,6 +184,7 @@ class _TripShellScreenState extends State<TripShellScreen> {
                 key: const ValueKey<String>('tab-balances'),
                 bundle: bundle,
                 onOpenMember: _openMemberDetail,
+                onUndoSettlement: _undoSettlement,
               ),
             _ => SummaryTab(
                 key: const ValueKey<String>('tab-summary'),
@@ -269,7 +284,7 @@ class _TripShellScreenState extends State<TripShellScreen> {
             ),
             bottomNavigationBar: FrostedBottomBar(
               currentIndex: _tabIndex,
-              onTap: (index) => setState(() => _tabIndex = index),
+              onTap: _selectTab,
               items: const <FrostedNavItem>[
                 FrostedNavItem(
                   icon: Icons.receipt_long_rounded,
