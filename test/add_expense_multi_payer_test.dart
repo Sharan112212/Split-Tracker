@@ -109,6 +109,23 @@ void main() {
       await tester.tap(find.text('Split Options'));
       await _settle(tester, steps: 6);
       expect(find.text('₹2,000'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await _settle(tester, steps: 6);
+
+      // Add Rahul (2 → 3 payers) and enter ₹500 → auto-total becomes ₹2,500
+      await tester.tap(find.text('Rahul').first);
+      await _settle(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('payer-amount-Rahul')),
+        '500',
+      );
+      await _settle(tester);
+      expect(_amountField(tester).controller!.text, '2500');
+
+      // Remove Priya (3 → 2 payers) → auto-total updates to Arjun + Rahul (₹1,400)
+      await tester.tap(find.text('Priya').first);
+      await _settle(tester);
+      expect(_amountField(tester).controller!.text, '1400');
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
@@ -201,10 +218,19 @@ void main() {
         findsNothing,
       );
 
+      // Opening Split Options uses the new ₹800 total
+      await tester.tap(find.text('Split Options'));
+      await tester.pumpAndSettle();
+      expect(find.text('₹800'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
       // Collapse back to 1 payer (unselect Priya) → total stays 800
+      await tester.ensureVisible(find.text('Priya').first);
       await tester.tap(find.text('Priya').first);
       await _settle(tester);
       expect(_amountField(tester).controller!.text, '800');
+      expect(find.byKey(const ValueKey<String>('payer-amount-Priya')), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
