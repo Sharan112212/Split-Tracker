@@ -9,9 +9,9 @@ An offline-first Flutter app for splitting expenses on group trips — no accoun
 | Stage 1 | Charcoal & Rose theme (Dark & Light), bundled fonts, reusable components | Done |
 | Stage 2 | Drift (SQLite) database, integer-paise split/balance/settlement logic, member-deletion guard, expense validation, unit tests | Done |
 | Stage 3 | All screens & interactive flows, frosted glass navigation, multi-payer auto-total & inline validation | Done |
-| Stage 4 | JSON backup export/import, bundled-font PDF report, PNG image report sharing | Planned |
+| Stage 4 | JSON backup export/import, bundled-font PDF report, PNG image report sharing, app icon & name | Done |
 
-> Note: Backup (`Export backup`, `Import backup`) and sharing (`Share PDF`, `Share Image`) buttons are currently wired with clear **Coming in Stage 4** notices.
+All core features are complete and wired offline.
 
 ## Features
 
@@ -27,6 +27,8 @@ An offline-first Flutter app for splitting expenses on group trips — no accoun
   - Warns before discarding unsaved expense or split changes.
 - **Exact Money Math:** All amounts are stored strictly as integer minor units (paise/cents). Equal splits distribute remainder paise deterministically; percentage and share splits use the `BigInt` largest-remainder method so totals always match exactly.
 - **Balances & Settle Up:** Net balances (`totalPaid - totalShare + settlementsPaid - settlementsReceived`), compact greedy settlement suggestions, **Mark as paid**, and **Undo** via SnackBar or the settled payments list.
+- **Backup & Restore:** Export versioned JSON backups and import with strict schema/sum/FK validation, confirmation before replacing existing data, and atomic SQLite restore (leaves current data untouched if import fails).
+- **Report Sharing:** Share multi-page PDF reports (using bundled `Manrope` and `Oswald` fonts with crisp `₹` and Unicode names) or Charcoal & Rose PNG report cards containing expenses, balances, and who pays whom.
 - **Summaries:** Category breakdown (Stay, Food, Travel, Activities) with an animated donut chart and daily spending bars.
 
 ## Design

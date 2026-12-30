@@ -4,30 +4,124 @@ import '../../../core/money/currency.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shapes.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../data/repositories/backup_repository.dart';
+import '../../../services/backup_service.dart';
 import '../../controllers/app_settings_controller.dart';
 import '../../widgets/app_chip.dart';
 import '../../widgets/app_snackbar.dart';
+import '../../widgets/confirm_delete_sheet.dart';
+import '../../widgets/member_dialogs.dart';
 import '../../widgets/pill_button.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/segmented_tabs.dart';
 import '../../widgets/squircle_card.dart';
 
-/// Offline preferences and local backup screen.
-class SettingsBackupScreen extends StatelessWidget {
+/// Offline preferences and validated JSON backup export/import screen.
+class SettingsBackupScreen extends StatefulWidget {
   const SettingsBackupScreen({
     super.key,
     required this.settingsController,
+    this.backupRepository,
+    this.backupService,
   });
 
   final AppSettingsController settingsController;
+  final BackupRepository? backupRepository;
+  final BackupService? backupService;
 
-  void _showStage4Notice(BuildContext context, String label) {
-    showAppSnackBar(context, message: '$label is coming in Stage 4.');
+  @override
+  State<SettingsBackupScreen> createState() => _SettingsBackupScreenState();
+}
+
+class _SettingsBackupScreenState extends State<SettingsBackupScreen> {
+  bool _exporting = false;
+  bool _importing = false;
+
+  Future<void> _exportBackup() async {
+    final service = widget.backupService;
+    if (service == null) return;
+    setState(() => _exporting = true);
+    try {
+      final fileName = await service.exportAndShare();
+      if (!mounted) return;
+      showAppSnackBar(context, message: 'Exported $fileName');
+    } catch (e) {
+      if (!mounted) return;
+      await showInfoAlertSheet(
+        context: context,
+        title: 'Export failed',
+        message: 'Could not export backup: $e',
+        icon: Icons.error_outline_rounded,
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _importBackup() async {
+    final service = widget.backupService;
+    final repo = widget.backupRepository;
+    if (service == null || repo == null) return;
+
+    setState(() => _importing = true);
+    try {
+      final validated = await service.pickAndValidateBackup();
+      if (validated == null || !mounted) return;
+
+      final current = await repo.currentCounts();
+      if (!mounted) return;
+
+      final p = validated.preview;
+      final confirmMessage = current.trips > 0 || current.expenses > 0
+          ? 'This will replace your current data '
+              '(${current.trips} trips, ${current.expenses} expenses) with '
+              '${p.tripCount} trips, ${p.expenseCount} expenses, and '
+              '${p.settlementCount} settlements from the backup.'
+          : 'Restore ${p.tripCount} trips, ${p.expenseCount} expenses, and '
+              '${p.settlementCount} settlements from this backup?';
+
+      final confirmed = await showConfirmDeleteSheet(
+        context: context,
+        title: 'Replace existing data?',
+        message: confirmMessage,
+        cancelLabel: 'Cancel',
+        confirmLabel: 'Restore',
+      );
+      if (!confirmed || !mounted) return;
+
+      await repo.restoreValidated(validated);
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        message:
+            'Restored ${p.tripCount} ${p.tripCount == 1 ? 'trip' : 'trips'} '
+            'and ${p.expenseCount} ${p.expenseCount == 1 ? 'expense' : 'expenses'}.',
+      );
+    } on BackupValidationException catch (e) {
+      if (!mounted) return;
+      await showInfoAlertSheet(
+        context: context,
+        title: 'Invalid backup file',
+        message: '${e.message}\n\nYour existing data was not changed.',
+        icon: Icons.error_outline_rounded,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await showInfoAlertSheet(
+        context: context,
+        title: 'Import failed',
+        message: 'Could not restore backup: $e\n\nYour existing data was not changed.',
+        icon: Icons.error_outline_rounded,
+      );
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final settingsController = widget.settingsController;
 
     return Scaffold(
       body: SafeArea(
@@ -170,15 +264,19 @@ class SettingsBackupScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.lg),
                 Row(
                   children: <Widget>[
-                    Text(
-                      'Local backup',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: c.onSurfaceMuted,
+                    Expanded(
+                      child: Text(
+                        'Local backup',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: c.onSurfaceMuted,
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: AppSpacing.sm),
                     const AppChip(
-                      label: 'Coming in Stage 4',
+                      label: 'Saved to device',
                       compact: true,
                     ),
                   ],
@@ -214,7 +312,7 @@ class SettingsBackupScreen extends StatelessWidget {
                                   style: Theme.of(context).textTheme.titleMedium,
                                 ),
                                 Text(
-                                  'Save all trips & expenses as a file (Stage 4)',
+                                  'Save all trips & expenses as a JSON file',
                                   style: Theme.of(context).textTheme.labelSmall,
                                 ),
                               ],
@@ -224,12 +322,16 @@ class SettingsBackupScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.sm + 4),
                       PillButton(
-                        label: 'Export backup (.json)',
+                        label: _exporting
+                            ? 'Exporting...'
+                            : 'Export backup (.json)',
                         icon: Icons.download_rounded,
                         expand: true,
                         compact: true,
-                        onPressed: () =>
-                            _showStage4Notice(context, 'Backup export'),
+                        onPressed:
+                            _exporting || widget.backupService == null
+                                ? null
+                                : _exportBackup,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Divider(color: c.outlineVariant, height: 1),
@@ -260,7 +362,7 @@ class SettingsBackupScreen extends StatelessWidget {
                                   style: Theme.of(context).textTheme.titleMedium,
                                 ),
                                 Text(
-                                  'Restore trips from a saved file (Stage 4)',
+                                  'Validate and restore from a saved file',
                                   style: Theme.of(context).textTheme.labelSmall,
                                 ),
                               ],
@@ -270,13 +372,17 @@ class SettingsBackupScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.sm + 4),
                       PillButton(
-                        label: 'Choose backup file',
+                        label: _importing
+                            ? 'Checking file...'
+                            : 'Choose backup file',
                         icon: Icons.folder_open_rounded,
                         variant: PillButtonVariant.secondary,
                         expand: true,
                         compact: true,
-                        onPressed: () =>
-                            _showStage4Notice(context, 'Backup import'),
+                        onPressed:
+                            _importing || widget.backupService == null
+                                ? null
+                                : _importBackup,
                       ),
                     ],
                   ),

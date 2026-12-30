@@ -28,7 +28,7 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   testWidgets(
-    'app starts empty with no sample data and shows Settings Stage 4 notices',
+    'app starts empty with no sample data and shows real Settings backup actions',
     (tester) async {
       final db = _openTestDb();
 
@@ -43,7 +43,8 @@ void main() {
       await tester.tap(find.byTooltip('Settings & Backup'));
       await _settleDb(tester, steps: 6);
       expect(find.text('Settings & Backup'), findsOneWidget);
-      expect(find.text('Coming in Stage 4'), findsOneWidget);
+      expect(find.text('Saved to device'), findsOneWidget);
+      expect(find.textContaining('Stage 4'), findsNothing);
 
       // Toggle theme to Light
       await tester.tap(find.text('Light'));
@@ -53,10 +54,8 @@ void main() {
         Brightness.light,
       );
 
-      // Export backup shows Stage 4 notice
-      await tester.tap(find.text('Export backup (.json)'));
-      await _settleDb(tester);
-      expect(find.textContaining('Stage 4'), findsWidgets);
+      expect(find.text('Export backup (.json)'), findsOneWidget);
+      expect(find.text('Choose backup file'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
@@ -159,7 +158,10 @@ void main() {
       await _settleDb(tester, steps: 6);
       expect(find.text('Category breakdown'), findsOneWidget);
       expect(find.text('Daily spending'), findsOneWidget);
+      expect(find.text('Report ready'), findsOneWidget);
       expect(find.text('Share PDF'), findsOneWidget);
+      expect(find.text('Share Image'), findsOneWidget);
+      expect(find.textContaining('Stage 4'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();

@@ -129,21 +129,26 @@ void main() {
       await tester.pumpWidget(TripSplitApp(database: db));
       await _settleDb(tester);
 
-      // Open trip → Summary → trigger Stage 4 snackbar
+      // Open trip → trigger snackbar via shared helper, then switch tabs
       await tester.tap(find.text('SnackBar Trip'));
       await _settleDb(tester, steps: 6);
       await tester.tap(find.text('Summary'));
       await _settleDb(tester, steps: 6);
-      await tester.tap(find.text('Share PDF'));
+      showAppSnackBar(
+        tester.element(find.text('Category breakdown')),
+        message: 'Tab snackbar check',
+        actionLabel: 'Undo',
+        onAction: () {},
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('PDF report sharing is coming in Stage 4.'), findsOneWidget);
+      expect(find.text('Tab snackbar check'), findsOneWidget);
 
       // Switching tabs clears the snackbar immediately.
       await tester.tap(find.text('Expenses'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('PDF report sharing is coming in Stage 4.'), findsNothing);
+      expect(find.text('Tab snackbar check'), findsNothing);
 
       // Leaving Settle Up also clears an active Marked paid snackbar.
       await tester.tap(find.text('Balances'));

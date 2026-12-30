@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
 import 'data/database/app_database.dart';
+import 'data/repositories/backup_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/trip_repository.dart';
 import 'presentation/controllers/app_settings_controller.dart';
 import 'presentation/screens/my_trips/my_trips_screen.dart';
 import 'presentation/widgets/app_snackbar.dart';
+import 'services/backup_service.dart';
 
 class TripSplitApp extends StatefulWidget {
   const TripSplitApp({
@@ -28,6 +30,8 @@ class _TripSplitAppState extends State<TripSplitApp> {
   late final bool _ownsDatabase;
   late final SettingsRepository _settingsRepository;
   late final TripRepository _tripRepository;
+  late final BackupRepository _backupRepository;
+  late final BackupService _backupService;
   late final AppSettingsController _settingsController;
 
   @override
@@ -37,6 +41,8 @@ class _TripSplitAppState extends State<TripSplitApp> {
     _database = widget.database ?? AppDatabase();
     _settingsRepository = SettingsRepository(_database);
     _tripRepository = TripRepository(_database);
+    _backupRepository = BackupRepository(_database);
+    _backupService = BackupService(_backupRepository);
     _settingsController = AppSettingsController(_settingsRepository);
   }
 
@@ -68,6 +74,8 @@ class _TripSplitAppState extends State<TripSplitApp> {
           home: MyTripsScreen(
             tripRepository: _tripRepository,
             settingsController: _settingsController,
+            backupRepository: _backupRepository,
+            backupService: _backupService,
           ),
         );
       },

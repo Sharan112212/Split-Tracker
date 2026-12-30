@@ -8,6 +8,8 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../domain/logic/summary_calculator.dart';
 import '../../../domain/models/trip_models.dart';
+import '../../../services/image_report_service.dart';
+import '../../../services/pdf_report_service.dart';
 import '../../widgets/animated_amount.dart';
 import '../../widgets/app_chip.dart';
 import '../../widgets/app_snackbar.dart';
@@ -17,8 +19,8 @@ import '../../widgets/pill_button.dart';
 import '../../widgets/squircle_card.dart';
 import '../../widgets/summary_charts.dart';
 
-/// Trip Summary tab inside [TripShellScreen].
-class SummaryTab extends StatelessWidget {
+/// Trip Summary tab inside [TripShellScreen] with real PDF & PNG report sharing.
+class SummaryTab extends StatefulWidget {
   const SummaryTab({
     super.key,
     required this.bundle,
@@ -28,13 +30,49 @@ class SummaryTab extends StatelessWidget {
   final TripBundle bundle;
   final VoidCallback onAddExpense;
 
-  void _showStage4Notice(BuildContext context, String label) {
-    showAppSnackBar(context, message: '$label is coming in Stage 4.');
+  @override
+  State<SummaryTab> createState() => _SummaryTabState();
+}
+
+class _SummaryTabState extends State<SummaryTab> {
+  bool _sharingPdf = false;
+  bool _sharingImage = false;
+
+  Future<void> _sharePdf() async {
+    setState(() => _sharingPdf = true);
+    try {
+      final bytes = await PdfReportService.buildTripPdf(widget.bundle);
+      await ImageReportService.sharePdfBytes(
+        tripName: widget.bundle.trip.name,
+        bytes: bytes,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(context, message: 'Could not share PDF: $e');
+    } finally {
+      if (mounted) setState(() => _sharingPdf = false);
+    }
+  }
+
+  Future<void> _shareImage() async {
+    setState(() => _sharingImage = true);
+    try {
+      await ImageReportService.shareTripImage(
+        context: context,
+        bundle: widget.bundle,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(context, message: 'Could not share image: $e');
+    } finally {
+      if (mounted) setState(() => _sharingImage = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final bundle = widget.bundle;
     final currency = bundle.trip.currency;
     final summary = SummaryCalculator.calculate(bundle);
     final maxDaily = summary.dailyTotals.fold<int>(
@@ -131,7 +169,7 @@ class SummaryTab extends StatelessWidget {
                 'Add expenses to see category breakdowns and daily spending.',
             actionLabel: 'Add Expense',
             actionIcon: Icons.add_rounded,
-            onAction: onAddExpense,
+            onAction: widget.onAddExpense,
           )
         else ...<Widget>[
           // Category breakdown card
@@ -306,7 +344,7 @@ class SummaryTab extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Share report card (Stage 4 placeholder)
+          // Share report card
           SquircleCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,15 +361,15 @@ class SummaryTab extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     const AppChip(
-                      label: 'Stage 4',
-                      style: AppChipStyle.neutral,
+                      label: 'Report ready',
+                      style: AppChipStyle.getsBack,
                       compact: true,
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.xs + 2),
                 Text(
-                  'PDF and image trip reports arrive in Stage 4.',
+                  'Share expenses, balances, and who pays whom offline.',
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -339,24 +377,24 @@ class SummaryTab extends StatelessWidget {
                   children: <Widget>[
                     Expanded(
                       child: PillButton(
-                        label: 'Share PDF',
+                        label: _sharingPdf ? 'Creating...' : 'Share PDF',
                         icon: Icons.picture_as_pdf_rounded,
                         expand: true,
                         compact: true,
-                        onPressed: () =>
-                            _showStage4Notice(context, 'PDF report sharing'),
+                        onPressed:
+                            _sharingPdf || _sharingImage ? null : _sharePdf,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm + 4),
                     Expanded(
                       child: PillButton(
-                        label: 'Share Image',
+                        label: _sharingImage ? 'Creating...' : 'Share Image',
                         icon: Icons.image_rounded,
                         variant: PillButtonVariant.secondary,
                         expand: true,
                         compact: true,
-                        onPressed: () =>
-                            _showStage4Notice(context, 'Image report sharing'),
+                        onPressed:
+                            _sharingPdf || _sharingImage ? null : _shareImage,
                       ),
                     ),
                   ],

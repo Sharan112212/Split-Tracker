@@ -4,8 +4,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shapes.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_formatters.dart';
+import '../../../data/repositories/backup_repository.dart';
 import '../../../data/repositories/trip_repository.dart';
 import '../../../domain/models/trip_models.dart';
+import '../../../services/backup_service.dart';
 import '../../controllers/app_settings_controller.dart';
 import '../../widgets/animated_amount.dart';
 import '../../widgets/app_chip.dart';
@@ -27,10 +29,14 @@ class MyTripsScreen extends StatefulWidget {
     super.key,
     required this.tripRepository,
     required this.settingsController,
+    this.backupRepository,
+    this.backupService,
   });
 
   final TripRepository tripRepository;
   final AppSettingsController settingsController;
+  final BackupRepository? backupRepository;
+  final BackupService? backupService;
 
   @override
   State<MyTripsScreen> createState() => _MyTripsScreenState();
@@ -305,6 +311,8 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
       MaterialPageRoute<void>(
         builder: (_) => SettingsBackupScreen(
           settingsController: settingsController,
+          backupRepository: widget.backupRepository,
+          backupService: widget.backupService,
         ),
       ),
     );

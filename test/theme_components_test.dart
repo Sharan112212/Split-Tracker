@@ -1,29 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tripsplit/core/money/currency.dart';
 import 'package:tripsplit/core/theme/app_colors.dart';
 import 'package:tripsplit/core/theme/app_theme.dart';
-import 'package:tripsplit/presentation/screens/gallery/component_gallery_screen.dart';
 import 'package:tripsplit/presentation/widgets/app_chip.dart';
+import 'package:tripsplit/presentation/widgets/confirm_delete_sheet.dart';
 import 'package:tripsplit/presentation/widgets/frosted_bottom_bar.dart';
 import 'package:tripsplit/presentation/widgets/pill_button.dart';
-
-Widget _buildGalleryHarness() {
-  var mode = ThemeMode.dark;
-  return StatefulBuilder(
-    builder: (context, setState) {
-      return MaterialApp(
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
-        themeMode: mode,
-        home: ComponentGalleryScreen(
-          themeMode: mode,
-          onThemeModeChanged: (next) => setState(() => mode = next),
-        ),
-      );
-    },
-  );
-}
 
 void main() {
   group('Currency formatting', () {
@@ -90,29 +73,41 @@ void main() {
       expect(badgeText.style?.fontWeight, FontWeight.w600);
     });
 
-    testWidgets('gallery toggles Dark/Light and switches frosted bar tabs', (
+    testWidgets('frosted bottom bar switches active tab cleanly', (
       tester,
     ) async {
-      await tester.pumpWidget(_buildGalleryHarness());
+      var tab = 0;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => MaterialApp(
+            theme: AppTheme.dark(),
+            home: Scaffold(
+              extendBody: true,
+              body: const SizedBox.expand(),
+              bottomNavigationBar: FrostedBottomBar(
+                currentIndex: tab,
+                onTap: (i) => setState(() => tab = i),
+                items: const <FrostedNavItem>[
+                  FrostedNavItem(
+                    icon: Icons.receipt_long_rounded,
+                    label: 'Expenses',
+                  ),
+                  FrostedNavItem(
+                    icon: Icons.account_balance_wallet_rounded,
+                    label: 'Balances',
+                  ),
+                  FrostedNavItem(
+                    icon: Icons.donut_large_rounded,
+                    label: 'Summary',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      // Default dark theme scaffold background
-      final initialScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      expect(
-        Theme.of(tester.element(find.byType(Scaffold))).brightness,
-        Brightness.dark,
-      );
-      expect(initialScaffold.extendBody, isTrue);
-
-      // Toggle to Light mode
-      await tester.tap(find.text('Light'));
-      await tester.pumpAndSettle();
-      expect(
-        Theme.of(tester.element(find.byType(Scaffold))).brightness,
-        Brightness.light,
-      );
-
-      // Switch frosted bottom bar tab
       await tester.tap(find.text('Balances'));
       await tester.pumpAndSettle();
       final bar = tester.widget<FrostedBottomBar>(find.byType(FrostedBottomBar));
@@ -122,12 +117,26 @@ void main() {
     testWidgets('delete confirmation sheet opens and cancels cleanly', (
       tester,
     ) async {
-      await tester.pumpWidget(_buildGalleryHarness());
-      await tester.pumpAndSettle();
-
-      await tester.drag(
-        find.byType(CustomScrollView),
-        const Offset(0, -180),
+      bool? confirmed;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => PillButton(
+                label: 'Delete',
+                variant: PillButtonVariant.destructive,
+                onPressed: () async {
+                  confirmed = await showConfirmDeleteSheet(
+                    context: context,
+                    title: 'Delete preview item?',
+                    message: 'Confirmation sheet check.',
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -138,7 +147,7 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.text('Delete preview item?'), findsNothing);
-      expect(find.text('Cancelled'), findsOneWidget);
+      expect(confirmed, isFalse);
     });
   });
 }
