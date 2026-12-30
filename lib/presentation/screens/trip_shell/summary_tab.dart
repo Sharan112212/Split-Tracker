@@ -1,0 +1,345 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_shapes.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/date_formatters.dart';
+import '../../../domain/logic/summary_calculator.dart';
+import '../../../domain/models/trip_models.dart';
+import '../../widgets/animated_amount.dart';
+import '../../widgets/app_chip.dart';
+import '../../widgets/empty_state_view.dart';
+import '../../widgets/frosted_bottom_bar.dart';
+import '../../widgets/pill_button.dart';
+import '../../widgets/squircle_card.dart';
+import '../../widgets/summary_charts.dart';
+
+/// Trip Summary tab inside [TripShellScreen].
+class SummaryTab extends StatelessWidget {
+  const SummaryTab({
+    super.key,
+    required this.bundle,
+    required this.onAddExpense,
+  });
+
+  final TripBundle bundle;
+  final VoidCallback onAddExpense;
+
+  void _showStage4Notice(BuildContext context, String label) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$label is coming in Stage 4.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final currency = bundle.trip.currency;
+    final summary = SummaryCalculator.calculate(bundle);
+    final maxDaily = summary.dailyTotals.fold<int>(
+      1,
+      (m, d) => math.max(m, d.amountPaise),
+    );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.pageMargin,
+        0,
+        AppSpacing.pageMargin,
+        FrostedBottomBar.scrollClearance,
+      ),
+      children: <Widget>[
+        HeroBalanceCard(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Total trip spend',
+                      style: TextStyle(
+                        fontFamily: AppTypography.bodyFamily,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: c.onSurfaceElevated.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: AnimatedAmount(
+                        amountPaise: summary.totalSpentPaise,
+                        currency: currency,
+                        style: AppTypography.displayLg(c.onSurfaceElevated),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: ShapeDecoration(
+                  color: c.heroKpiPillFill,
+                  shape: AppShapes.superellipse(
+                    AppRadii.md,
+                    side: BorderSide(color: c.heroKpiPillBorder),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Text(
+                      'Avg / person',
+                      style: TextStyle(
+                        fontFamily: AppTypography.bodyFamily,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: c.isDark
+                            ? c.onSurfaceMuted
+                            : const Color(0xFF625858),
+                      ),
+                    ),
+                    Text(
+                      currency.format(summary.averagePerPersonPaise),
+                      style: AppTypography.displayMdMobile(
+                        c.isDark ? c.onSurface : const Color(0xFF1C1C1C),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (bundle.expenses.isEmpty)
+          EmptyStateView(
+            icon: Icons.donut_large_rounded,
+            title: 'Nothing to summarize yet',
+            message:
+                'Add expenses to see category breakdowns and daily spending.',
+            actionLabel: 'Add Expense',
+            actionIcon: Icons.add_rounded,
+            onAction: onAddExpense,
+          )
+        else ...<Widget>[
+          // Category breakdown card
+          SquircleCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Category breakdown',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      summary.categories.length == 1
+                          ? '1 category'
+                          : '${summary.categories.length} categories',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: <Widget>[
+                    CategoryDonutChart(
+                      size: 120,
+                      strokeWidth: 17,
+                      totalPaise: summary.totalSpentPaise,
+                      currency: currency,
+                      slices: summary.categories
+                          .map(
+                            (item) => CategoryChartSlice(
+                              category: item.category,
+                              amountPaise: item.amountPaise,
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        children: summary.categories.map((item) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: Row(
+                              children: <Widget>[
+                                Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: item.category.chartColor(c),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    item.category.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyLarge
+                                        ?.copyWith(fontSize: 13.5),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  currency.format(item.amountPaise),
+                                  style: AppTypography.amountSm(c.onSurface)
+                                      .copyWith(fontSize: 15),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(growable: false),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // Daily spending card
+          SquircleCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Daily spending',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      summary.dailyTotals.length == 1
+                          ? '1 active day'
+                          : '${summary.dailyTotals.length} active days',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ...summary.dailyTotals.map((day) {
+                  final ratio = day.amountPaise / maxDaily;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                DateFormatters.dayHeader(day.date),
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
+                            ),
+                            Text(
+                              currency.format(day.amountPaise),
+                              style: AppTypography.displayMdMobile(
+                                c.primaryLight,
+                              ).copyWith(fontSize: 18),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        AppProgressBar(
+                          value: ratio,
+                          color: c.accent,
+                          height: 6,
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // Share report card (Stage 4 placeholder)
+          SquircleCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Text(
+                      'Share report',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const Spacer(),
+                    const AppChip(
+                      label: 'Stage 4',
+                      style: AppChipStyle.neutral,
+                      compact: true,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs + 2),
+                Text(
+                  'PDF and image trip reports arrive in Stage 4.',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: PillButton(
+                        label: 'Share PDF',
+                        icon: Icons.picture_as_pdf_rounded,
+                        expand: true,
+                        compact: true,
+                        onPressed: () =>
+                            _showStage4Notice(context, 'PDF report sharing'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm + 4),
+                    Expanded(
+                      child: PillButton(
+                        label: 'Share Image',
+                        icon: Icons.image_rounded,
+                        variant: PillButtonVariant.secondary,
+                        expand: true,
+                        compact: true,
+                        onPressed: () =>
+                            _showStage4Notice(context, 'Image report sharing'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
