@@ -157,9 +157,9 @@ class TripSplitColors extends ThemeExtension<TripSplitColors> {
     catTravelFg: Color(0xFF7FBFA8),
     catActivitiesBg: Color(0xFF27313D),
     catActivitiesFg: Color(0xFF8FB0D6),
-    glassFill: Color(0xA6464242), // rgba(70,66,66,0.65)
-    glassBorder: Color(0x1FFFFFFF),
-    glassActivePill: Color(0x1AFFFFFF),
+    glassFill: Color(0x8C4B4848), // rgba(75,72,72,0.55)
+    glassBorder: Color(0x14FFFFFF), // faint 8% edge only
+    glassActivePill: Color(0x1FFFFFFF), // plain translucent lighter capsule
     glassActiveTint: Color(0xFFF5B0BE),
     heroDashedBorder: Color(0x59E08A9C),
     heroWaveStroke: Color(0x4DE08A9C),
@@ -204,9 +204,9 @@ class TripSplitColors extends ThemeExtension<TripSplitColors> {
     catTravelFg: Color(0xFF2F6F5C),
     catActivitiesBg: Color(0xFFE3EAF2),
     catActivitiesFg: Color(0xFF3D5A80),
-    glassFill: Color(0xA6FFFFFF), // rgba(255,255,255,0.65)
-    glassBorder: Color(0x1A000000),
-    glassActivePill: Color(0x8CFFFFFF),
+    glassFill: Color(0x8CFFFFFF), // rgba(255,255,255,0.55)
+    glassBorder: Color(0x0F000000), // faint 6% edge only
+    glassActivePill: Color(0x85FFFFFF), // plain translucent lighter capsule
     glassActiveTint: Color(0xFFA83D56),
     heroDashedBorder: Color(0x59E08A9C),
     heroWaveStroke: Color(0x4DE08A9C),

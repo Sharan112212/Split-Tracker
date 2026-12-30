@@ -65,11 +65,14 @@ class BalancesTab extends StatelessWidget {
         bundle.settlements.where((s) => s.isPaid).toList(growable: false);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         0,
         AppSpacing.pageMargin,
-        FrostedBottomBar.scrollClearance + 66,
+        FrostedBottomBar.listBottomPadding(
+          context,
+          hasFloatingButton: true,
+        ),
       ),
       children: <Widget>[
         HeroBalanceCard(

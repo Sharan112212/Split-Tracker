@@ -43,11 +43,14 @@ class SummaryTab extends StatelessWidget {
     );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         0,
         AppSpacing.pageMargin,
-        FrostedBottomBar.scrollClearance,
+        FrostedBottomBar.listBottomPadding(
+          context,
+          hasFloatingButton: false,
+        ),
       ),
       children: <Widget>[
         HeroBalanceCard(
@@ -156,9 +159,9 @@ class SummaryTab extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: <Widget>[
-                    CategoryDonutChart(
+                Builder(
+                  builder: (context) {
+                    final donut = CategoryDonutChart(
                       size: 120,
                       strokeWidth: 17,
                       totalPaise: summary.totalSpentPaise,
@@ -171,48 +174,69 @@ class SummaryTab extends StatelessWidget {
                             ),
                           )
                           .toList(growable: false),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        children: summary.categories.map((item) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 5),
-                            child: Row(
-                              children: <Widget>[
-                                Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: item.category.chartColor(c),
-                                    shape: BoxShape.circle,
-                                  ),
+                    );
+                    final legend = Column(
+                      children: summary.categories.map((item) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          child: Row(
+                            children: <Widget>[
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: item.category.chartColor(c),
+                                  shape: BoxShape.circle,
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    item.category.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge
-                                        ?.copyWith(fontSize: 13.5),
-                                  ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  item.category.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyLarge
+                                      ?.copyWith(fontSize: 13.5),
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
                                   currency.format(item.amountPaise),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.right,
                                   style: AppTypography.amountSm(c.onSurface)
                                       .copyWith(fontSize: 15),
                                 ),
-                              ],
-                            ),
-                          );
-                        }).toList(growable: false),
-                      ),
-                    ),
-                  ],
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(growable: false),
+                    );
+
+                    final textScale =
+                        MediaQuery.textScalerOf(context).scale(14) / 14;
+                    if (textScale >= 1.3) {
+                      return Column(
+                        children: <Widget>[
+                          donut,
+                          const SizedBox(height: AppSpacing.md),
+                          legend,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: <Widget>[
+                        donut,
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: legend),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -289,11 +313,15 @@ class SummaryTab extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Text(
-                      'Share report',
-                      style: Theme.of(context).textTheme.titleMedium,
+                    Expanded(
+                      child: Text(
+                        'Share report',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: AppSpacing.sm),
                     const AppChip(
                       label: 'Stage 4',
                       style: AppChipStyle.neutral,

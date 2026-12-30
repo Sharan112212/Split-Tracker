@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,17 +17,20 @@ class FrostedNavItem {
   final String label;
 }
 
-/// Floating matte frosted glass bottom navigation bar using [BackdropFilter].
+/// Smooth, smoky matte frosted bottom navigation panel using one single
+/// [BackdropFilter] layer with heavy blur (`sigmaX/sigmaY = 40`).
 ///
-/// Place inside a `Scaffold` with `extendBody: true` so list content scrolls
-/// smoothly behind the translucent glass capsule.
+/// No outer shadow, no second dark backing shape, no glossy highlight, and at
+/// most one very faint translucent edge. Exposes geometry helpers so floating
+/// buttons, scrolling lists, and snackbars stay clear across gesture nav,
+/// three-button nav, and large accessibility text scales.
 class FrostedBottomBar extends StatelessWidget {
   const FrostedBottomBar({
     super.key,
     required this.items,
     required this.currentIndex,
     required this.onTap,
-    this.blurSigma = 28,
+    this.blurSigma = 40,
   });
 
   final List<FrostedNavItem> items;
@@ -34,108 +38,146 @@ class FrostedBottomBar extends StatelessWidget {
   final ValueChanged<int> onTap;
   final double blurSigma;
 
-  /// Extra bottom scroll padding so the last item scrolls above this bar.
-  static const double scrollClearance = 108;
+  static const double innerPadding = 6;
+  static const double _baseLabelSize = 12;
+  static const double _iconSize = 21;
+  static const double _iconLabelGap = 3;
+  static const double _minContentHeight = 58;
+  static const double _verticalTabPadding = 8;
+
+  /// Exact content height inside the bar, growing cleanly for large text scales.
+  static double contentHeight(BuildContext context) {
+    final scaledLabelHeight =
+        MediaQuery.textScalerOf(context).scale(_baseLabelSize) * 1.25;
+    final needed =
+        _verticalTabPadding * 2 + _iconSize + _iconLabelGap + scaledLabelHeight;
+    return math.max(_minContentHeight, needed);
+  }
+
+  /// Exact rendered height of the frosted capsule itself.
+  static double barHeight(BuildContext context) =>
+      innerPadding * 2 + contentHeight(context);
+
+  /// Distance between the screen bottom edge and the bottom of the frosted bar.
+  /// Handles both gesture navigation bars and taller 3-button system bars.
+  static double bottomMargin(BuildContext context) {
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    return safeBottom > 0 ? safeBottom + 8 : AppSpacing.md;
+  }
+
+  /// Total vertical height occupied by the bar + its bottom safe-area margin.
+  static double occupiedHeight(BuildContext context) =>
+      bottomMargin(context) + barHeight(context);
+
+  /// Exact `bottom` offset for a floating pill button so it sits completely
+  /// above the frosted bar with at least [gap] logical pixels between them.
+  static double fabBottomOffset(BuildContext context, {double gap = 16}) =>
+      occupiedHeight(context) + gap;
+
+  /// Bottom scroll padding so the last item scrolls clear of both the frosted
+  /// bar and any optional floating button above it.
+  static double listBottomPadding(
+    BuildContext context, {
+    bool hasFloatingButton = false,
+    double fabHeight = 52,
+    double gap = 16,
+  }) {
+    final base = occupiedHeight(context);
+    if (hasFloatingButton) {
+      return base + gap + fabHeight + 20;
+    }
+    return base + 24;
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
     final duration = AppMotion.effective(context, AppMotion.surfaceEnter);
+    final height = contentHeight(context);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         0,
         AppSpacing.pageMargin,
-        (bottomInset > 0 ? bottomInset : AppSpacing.md) + 4,
+        bottomMargin(context),
       ),
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          shape: AppShapes.hero(
-            side: BorderSide(color: c.glassBorder, width: 1),
-          ),
-          shadows: <BoxShadow>[
-            BoxShadow(
-              color: Colors.black.withValues(alpha: c.isDark ? 0.42 : 0.10),
-              blurRadius: 28,
-              offset: const Offset(0, 12),
-            ),
-          ],
-        ),
-        child: ClipRSuperellipse(
-          borderRadius: BorderRadius.circular(AppRadii.xl),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-            child: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: ShapeDecoration(
-                color: c.glassFill,
-                shape: AppShapes.hero(
-                  side: BorderSide(color: c.glassBorder, width: 1),
-                ),
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(AppRadii.xl),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+          child: Container(
+            padding: const EdgeInsets.all(innerPadding),
+            decoration: ShapeDecoration(
+              color: c.glassFill,
+              shape: AppShapes.hero(
+                side: BorderSide(color: c.glassBorder, width: 0.8),
               ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final itemWidth = constraints.maxWidth / items.length;
-                  return SizedBox(
-                    height: 58,
-                    child: Stack(
-                      children: <Widget>[
-                        AnimatedPositioned(
-                          duration: duration,
-                          curve: AppMotion.enterCurve,
-                          left: itemWidth * currentIndex,
-                          top: 0,
-                          bottom: 0,
-                          width: itemWidth,
-                          child: DecoratedBox(
-                            decoration: ShapeDecoration(
-                              color: c.glassActivePill,
-                              shape: AppShapes.card(),
-                            ),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final itemWidth = constraints.maxWidth / items.length;
+                return SizedBox(
+                  height: height,
+                  child: Stack(
+                    children: <Widget>[
+                      AnimatedPositioned(
+                        duration: duration,
+                        curve: AppMotion.enterCurve,
+                        left: itemWidth * currentIndex,
+                        top: 0,
+                        bottom: 0,
+                        width: itemWidth,
+                        child: DecoratedBox(
+                          decoration: ShapeDecoration(
+                            color: c.glassActivePill,
+                            shape: AppShapes.card(),
                           ),
                         ),
-                        Row(
-                          children: List<Widget>.generate(items.length, (i) {
-                            final item = items[i];
-                            final selected = i == currentIndex;
-                            final fg = selected
-                                ? c.glassActiveTint
-                                : c.onSurfaceMuted;
+                      ),
+                      Row(
+                        children: List<Widget>.generate(items.length, (i) {
+                          final item = items[i];
+                          final selected = i == currentIndex;
+                          final fg =
+                              selected ? c.glassActiveTint : c.onSurfaceMuted;
 
-                            return Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => onTap(i),
-                                child: Semantics(
-                                  button: true,
-                                  selected: selected,
-                                  label: item.label,
+                          return Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => onTap(i),
+                              child: Semantics(
+                                button: true,
+                                selected: selected,
+                                label: item.label,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: <Widget>[
                                       AnimatedScale(
-                                        scale: selected ? 1.06 : 1.0,
+                                        scale: selected ? 1.05 : 1.0,
                                         duration: duration,
                                         curve: AppMotion.enterCurve,
                                         child: Icon(
                                           item.icon,
-                                          size: 21,
+                                          size: _iconSize,
                                           color: fg,
                                         ),
                                       ),
-                                      const SizedBox(height: 3),
+                                      const SizedBox(height: _iconLabelGap),
                                       AnimatedDefaultTextStyle(
                                         duration: duration,
                                         curve: AppMotion.enterCurve,
                                         style: TextStyle(
                                           fontFamily: AppTypography.bodyFamily,
-                                          fontSize: 12,
+                                          fontSize: _baseLabelSize,
                                           fontWeight: selected
                                               ? FontWeight.w600
                                               : FontWeight.w500,
-                                          height: 1.15,
+                                          height: 1.2,
                                           color: fg,
                                         ),
                                         child: Text(
@@ -148,14 +190,14 @@ class FrostedBottomBar extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            );
-                          }),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ),

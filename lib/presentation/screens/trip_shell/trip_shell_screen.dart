@@ -254,15 +254,18 @@ class _TripShellScreenState extends State<TripShellScreen> {
                   if (showActionFab)
                     Positioned(
                       right: AppSpacing.pageMargin,
-                      bottom: FrostedBottomBar.scrollClearance - 10,
+                      bottom: FrostedBottomBar.fabBottomOffset(
+                        context,
+                        gap: 16,
+                      ),
                       child: DecoratedBox(
                         decoration: ShapeDecoration(
                           shape: AppShapes.pill(),
                           shadows: <BoxShadow>[
                             BoxShadow(
                               color: c.primaryGlow,
-                              blurRadius: 22,
-                              offset: const Offset(0, 8),
+                              blurRadius: 20,
+                              offset: const Offset(0, 6),
                             ),
                           ],
                         ),

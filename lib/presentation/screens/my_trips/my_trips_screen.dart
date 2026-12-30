@@ -138,11 +138,15 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                       )
                     else
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(
+                        padding: EdgeInsets.fromLTRB(
                           AppSpacing.pageMargin,
                           0,
                           AppSpacing.pageMargin,
-                          112,
+                          (MediaQuery.paddingOf(context).bottom > 0
+                                  ? MediaQuery.paddingOf(context).bottom + 8
+                                  : AppSpacing.md) +
+                              52 +
+                              24,
                         ),
                         sliver: SliverList.separated(
                           itemCount: trips.length,
@@ -165,7 +169,9 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                 if (trips.isNotEmpty)
                   Positioned(
                     right: AppSpacing.pageMargin,
-                    bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md + 4,
+                    bottom: MediaQuery.paddingOf(context).bottom > 0
+                        ? MediaQuery.paddingOf(context).bottom + 8
+                        : AppSpacing.md,
                     child: DecoratedBox(
                       decoration: ShapeDecoration(
                         shape: AppShapes.pill(),
@@ -239,12 +245,14 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
-        const AppChip(
-          label: 'On device',
-          icon: Icons.offline_pin_rounded,
-          compact: true,
-        ),
-        const SizedBox(width: AppSpacing.sm),
+        if (MediaQuery.textScalerOf(context).scale(14) / 14 < 1.3) ...<Widget>[
+          const AppChip(
+            label: 'On device',
+            icon: Icons.offline_pin_rounded,
+            compact: true,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
         CircleIconButton(
           icon: Icons.settings_rounded,
           tooltip: 'Settings & Backup',
@@ -378,20 +386,28 @@ class _TripCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              AppChip(
-                label: isPast ? 'Past trip' : 'Active trip',
-                style: isPast ? AppChipStyle.neutral : AppChipStyle.roseBadge,
-                compact: true,
+              Flexible(
+                child: AppChip(
+                  label: isPast ? 'Past trip' : 'Active trip',
+                  style: isPast ? AppChipStyle.neutral : AppChipStyle.roseBadge,
+                  compact: true,
+                ),
               ),
-              const Spacer(),
-              AppChip(
-                label: isSettled
-                    ? 'Settled'
-                    : (overview.expenseCount == 1
-                        ? '1 expense'
-                        : '${overview.expenseCount} expenses'),
-                style: isSettled ? AppChipStyle.getsBack : AppChipStyle.neutral,
-                compact: true,
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: AppChip(
+                    label: isSettled
+                        ? 'Settled'
+                        : (overview.expenseCount == 1
+                            ? '1 expense'
+                            : '${overview.expenseCount} expenses'),
+                    style:
+                        isSettled ? AppChipStyle.getsBack : AppChipStyle.neutral,
+                    compact: true,
+                  ),
+                ),
               ),
             ],
           ),

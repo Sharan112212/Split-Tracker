@@ -454,7 +454,10 @@ class _ComponentGalleryScreenState extends State<ComponentGalleryScreen> {
                   SizedBox(
                     height: keyboardOpen
                         ? AppSpacing.xl
-                        : FrostedBottomBar.scrollClearance,
+                        : FrostedBottomBar.listBottomPadding(
+                            context,
+                            hasFloatingButton: false,
+                          ),
                   ),
                 ],
               ),

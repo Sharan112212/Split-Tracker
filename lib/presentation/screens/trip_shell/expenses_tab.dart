@@ -51,11 +51,14 @@ class ExpensesTab extends StatelessWidget {
       ..sort((a, b) => b.compareTo(a));
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         0,
         AppSpacing.pageMargin,
-        FrostedBottomBar.scrollClearance + 66,
+        FrostedBottomBar.listBottomPadding(
+          context,
+          hasFloatingButton: bundle.expenses.isNotEmpty,
+        ),
       ),
       children: <Widget>[
         HeroBalanceCard(
@@ -192,19 +195,28 @@ class ExpensesTab extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
                 child: Row(
                   children: <Widget>[
-                    Text(
-                      DateFormatters.dayHeader(
-                        DateFormatters.parseDayKey(dayKey),
-                      ),
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: c.onSurfaceMuted,
+                    Expanded(
+                      child: Text(
+                        DateFormatters.dayHeader(
+                          DateFormatters.parseDayKey(dayKey),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: c.onSurfaceMuted,
+                        ),
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      currency.format(dayTotal),
-                      style: AppTypography.amountSm(c.onSurfaceMuted)
-                          .copyWith(fontSize: 15),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Text(
+                        currency.format(dayTotal),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: AppTypography.amountSm(c.onSurfaceMuted)
+                            .copyWith(fontSize: 15),
+                      ),
                     ),
                   ],
                 ),
